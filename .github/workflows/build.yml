@@ -1,0 +1,35 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o mod.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.0
+      - name: Build
+        shell: bash
+        run: gradle build 2>&1 | tee build-26.2.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: log-26.2
+          path: build-26.2.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-26.2
+          path: build/libs/*.jar
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f build/libs/*-sources.jar
+          gh release create build-${{ github.run_number }} build/libs/*.jar --title "NOVA Visual ${{ github.run_number }}" --notes "Minecraft 26.2, Fabric"
